@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cosmic Symphony: Ultra Edition</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A cinematic solar system experience with comet trails, portal pulses, and planetary choreography.">
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+window.onload = function() {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+  let t = 0;
+  let scene = 0;
+  let cometAngle = 0;
+  let cometTrail = [];
+  let cameraOffset = 0;
+
+  const stars = Array.from({length: 200}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: Math.random() * 2,
+    speed: Math.random() * 0.3 + 0.1
+  }));
+
+  const planets = [
+    { name: "Mercury", radius: 40, size: 4, speed: 0.047, color: "#aaa" },
+    { name: "Venus", radius: 60, size: 6, speed: 0.018, color: "#f5c542" },
+    { name: "Earth", radius: 80, size: 6, speed: 0.01, color: "#42a5f5", moons: [{ radius: 10, size: 2, speed: 0.2, color: "#ccc" }] },
+    { name: "Mars", radius: 100, size: 5, speed: 0.005, color: "#f54242" },
+    { name: "Jupiter", radius: 140, size: 10, speed: 0.0016, color: "#d4af37", moons: [{ radius: 15, size: 3, speed: 0.1, color: "#eee" }] },
+    { name: "Saturn", radius: 180, size: 9, speed: 0.0006, color: "#c2b280" },
+    { name: "Uranus", radius: 220, size: 7, speed: 0.0002, color: "#80d8ff" },
+    { name: "Neptune", radius: 260, size: 7, speed: 0.0001, color: "#4b6cb7" }
+  ];
+
+  const asteroids = Array.from({length: 100}, () => ({
+    angle: Math.random() * Math.PI * 2,
+    radius: 120 + Math.random() * 20,
+    size: Math.random() * 1.5 + 0.5
+  }));
+
+  canvas.addEventListener('touchstart', () => {
+    scene = (scene + 1) % 3;
+  }, { passive: true });
+
+  function drawStars() {
+    stars.forEach(s => {
+      s.x -= s.speed;
+      if (s.x < 0) s.x = canvas.width;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+    });
+  }
+
+  function drawSun(x, y) {
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, 30);
+    gradient.addColorStop(0, "#ffff66");
+    gradient.addColorStop(1, "#ff9900");
+    ctx.beginPath();
+    ctx.arc(x, y, 30 + Math.sin(t) * 2, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
+    ctx.shadowColor = "#ffcc00";
+    ctx.shadowBlur = 40;
+    ctx.fill();
+  }
+
+  function drawOrbit(x, y, radius) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.stroke();
+  }
+
+  function drawPlanet(planet, angle, cx, cy) {
+    const x = cx + Math.cos(angle) * planet.radius;
+    const y = cy + Math.sin(angle) * planet.radius;
+
+    ctx.shadowColor = planet.color;
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(x, y, planet.size, 0, Math.PI * 2);
+    ctx.fillStyle = planet.color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (planet.moons) {
+      planet.moons.forEach(moon => {
+        const moonAngle = t * moon.speed * 1000;
+        const mx = x + Math.cos(moonAngle) * moon.radius;
+        const my = y + Math.sin(moonAngle) * moon.radius;
+        ctx.beginPath();
+        ctx.arc(mx, my, moon.size, 0, Math.PI * 2);
+        ctx.fillStyle = moon.color;
+        ctx.fill();
+      });
+    }
+  }
+
+  function drawAsteroids(cx, cy) {
+    asteroids.forEach(a => {
+      a.angle += 0.002;
+      const x = cx + Math.cos(a.angle) * a.radius;
+      const y = cy + Math.sin(a.angle) * a.radius;
+      ctx.beginPath();
+      ctx.arc(x, y, a.size, 0, Math.PI * 2);
+      ctx.fillStyle = "#888";
+      ctx.fill();
+    });
+  }
+
+  function drawComet(cx, cy) {
+    cometAngle += 0.002;
+    const x = cx + Math.cos(cometAngle) * 280;
+    const y = cy + Math.sin(cometAngle) * 280;
+    cometTrail.push({ x, y, life: 100 });
+
+    cometTrail.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${p.life / 100})`;
+      ctx.fill();
+      p.life -= 2;
+      if (p.life <= 0) cometTrail.splice(i, 1);
+    });
+
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#00ffff";
+    ctx.shadowBlur = 20;
+    ctx.fill();
+  }
+
+  function drawPortal(cx, cy) {
+    const x = cx + Math.cos(t * 0.0001) * 300;
+    const y = cy + Math.sin(t * 0.0001) * 300;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, 30);
+    gradient.addColorStop(0, "#00ffff");
+    gradient.addColorStop(1, "transparent");
+    ctx.beginPath();
+    ctx.arc(x, y, 30 + Math.sin(t * 0.1) * 5, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    t += 0.01;
+    cameraOffset = Math.sin(t * 0.01) * 20;
+
+    const cx = centerX + cameraOffset;
+    const cy = centerY + cameraOffset;
+
+    drawStars();
+    drawSun(cx, cy);
+    drawPortal(cx, cy);
+    drawAsteroids(cx, cy);
+    drawComet(cx, cy);
+
+    planets.forEach(p => {
+      drawOrbit(cx, cy, p.radius);
+      drawPlanet(p, t * p.speed * 1000, cx, cy);
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+};
+</script>
+</body>
+</html>
